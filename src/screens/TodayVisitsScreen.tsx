@@ -8,14 +8,13 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
-  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Feather } from 'expo-vector-icons';
@@ -111,6 +110,44 @@ export default function TodayVisitsScreen({
   };
 
   const isConnected = isOnline ?? false;
+  const listHeader = (
+    <>
+      <View style={styles.header}>
+        <View style={styles.headerTitleRow}>
+          <Text style={styles.appTitle}>VisitTracker</Text>
+        </View>
+        <Text style={styles.subtitle}>Today's Visits</Text>
+      </View>
+
+      <View style={styles.connectivityRow}>
+        <View style={[styles.connectivityDot, { backgroundColor: isConnected ? Colors.success : Colors.failed }]} />
+        <Text style={styles.connectivityText}>
+          {isConnected === null ? 'Checking connection…' : isConnected ? 'Online' : 'Offline'}
+        </Text>
+      </View>
+
+      <View style={styles.statsRow}>
+        <StatBox label="Total" value={String(totalVisits)} color={Colors.textPrimary} />
+        <StatBox label="Synced" value={String(syncedCount)} color={Colors.success} />
+        <StatBox label="Pending" value={String(pendingCount)} color={Colors.pending} />
+        <StatBox label="Failed" value={String(failedCount)} color={Colors.failed} />
+      </View>
+
+      <View style={styles.retryRow}>
+        <TouchableOpacity
+          style={[styles.retryButton, syncing && styles.retryButtonDisabled]}
+          onPress={handleRetrySync}
+          disabled={syncing}
+        >
+          <Feather name="rotate-cw" size={16} color={syncing ? Colors.textMuted : Colors.primary} />
+          <Text style={[styles.retryText, syncing && styles.retryTextDisabled]}>
+            {syncing ? 'Syncing…' : 'Retry Failed Sync'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </>
+  );
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" />
@@ -118,55 +155,16 @@ export default function TodayVisitsScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboardAvoiding}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          <View style={styles.header}>
-            <View style={styles.headerTitleRow}>
-              <Text style={styles.appTitle}>VisitTracker</Text>
-            </View>
-            <Text style={styles.subtitle}>Today's Visits</Text>
-          </View>
-
-          <View style={styles.connectivityRow}>
-            <View style={[styles.connectivityDot, { backgroundColor: isConnected ? Colors.success : Colors.failed }]} />
-            <Text style={styles.connectivityText}>
-              {isConnected === null ? 'Checking connection…' : isConnected ? 'Online' : 'Offline'}
-            </Text>
-          </View>
-
-          <View style={styles.statsRow}>
-            <StatBox label="Total" value={String(totalVisits)} color={Colors.textPrimary} />
-            <StatBox label="Synced" value={String(syncedCount)} color={Colors.success} />
-            <StatBox label="Pending" value={String(pendingCount)} color={Colors.pending} />
-            <StatBox label="Failed" value={String(failedCount)} color={Colors.failed} />
-          </View>
-
-          <View style={styles.retryRow}>
-            <TouchableOpacity
-              style={[styles.retryButton, syncing && styles.retryButtonDisabled]}
-              onPress={handleRetrySync}
-              disabled={syncing}
-            >
-              <Feather name="rotate-cw" size={16} color={syncing ? Colors.textMuted : Colors.primary} />
-              <Text style={[styles.retryText, syncing && styles.retryTextDisabled]}>
-                {syncing ? 'Syncing…' : 'Retry Failed Sync'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {visits.length === 0 ? (
-            <EmptyState />
-          ) : (
-            <FlatList
-              data={visits}
-              keyExtractor={(item) => item.id}
-              renderItem={({ item }) => <VisitCard visit={item} />}
-              contentContainerStyle={styles.listContent}
-              showsVerticalScrollIndicator={false}
-            />
-          )}
-
-          <View style={styles.bottomSpacer} />
-        </ScrollView>
+        <FlatList
+          data={visits}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => <VisitCard visit={item} />}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={() => listHeader}
+          ListEmptyComponent={EmptyState}
+          ListFooterComponent={() => <View style={styles.bottomSpacer} />}
+        />
 
         <TouchableOpacity
           style={styles.fab}
@@ -215,11 +213,6 @@ const styles = StyleSheet.create({
   },
   keyboardAvoiding: {
     flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 100,
   },
   header: {
     marginBottom: 12,
@@ -311,7 +304,9 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
   },
   listContent: {
-    paddingBottom: 16,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 100,
   },
   bottomSpacer: {
     height: 90,
